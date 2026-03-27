@@ -1,0 +1,13 @@
+## Interface: 11507
+## Title: OmniBar Nameplates
+## Notes: Attaches OmniBar arena anchors to enemy arena nameplates.
+## Author: Bobi
+## Version: 1.0.0
+## OptionalDeps: OmniBar
+## SavedVariables: OmniBarNameplatesDB
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\AceGUI-3.0\AceGUI-3.0.xml
+
+OmniBarNameplates.lua
