@@ -38,6 +38,7 @@ local guidToArenaIndex = {}
 local inArenaInstance = false
 local refreshPending = false
 local optionsWindow
+local PARKED_POINT = { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = -10000, y = -10000 }
 
 local function roundToNearestInteger(value)
     if not value then
@@ -76,6 +77,7 @@ local function saveOriginalAnchorState(anchorName, anchor)
     local point, relativeTo, relativePoint, xOffset, yOffset = anchor:GetPoint(1)
     originalAnchorState[anchorName] = {
         parent = anchor:GetParent(),
+        isShown = anchor:IsShown(),
         point = point,
         relativeTo = relativeTo,
         relativePoint = relativePoint,
@@ -151,8 +153,28 @@ local function restoreAnchorPositions()
             else
                 anchor:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
             end
+
+            if state.isShown then
+                anchor:Show()
+            else
+                anchor:Hide()
+            end
         end
     end
+end
+
+local function parkAnchor(index)
+    local anchorName = OMNIBAR_ANCHORS[index]
+    local anchor = _G[anchorName]
+    if not anchor then
+        return
+    end
+
+    saveOriginalAnchorState(anchorName, anchor)
+
+    anchor:ClearAllPoints()
+    anchor:SetParent(UIParent)
+    anchor:SetPoint(PARKED_POINT.point, UIParent, PARKED_POINT.relativePoint, PARKED_POINT.x, PARKED_POINT.y)
 end
 
 local function rebuildArenaGuidMap()
@@ -188,6 +210,8 @@ local function updateAnchors()
         local plate = getNameplateForArenaUnit(unitToken)
         if plate then
             attachAnchorToNameplate(index, plate)
+        else
+            parkAnchor(index)
         end
     end
 end
@@ -464,6 +488,16 @@ controller:SetScript("OnEvent", function(_, event, unitToken)
                 return
             end
         end
+    end
+
+    if event == "NAME_PLATE_UNIT_REMOVED" and inArenaInstance then
+        local guid = unitToken and UnitGUID(unitToken)
+        local index = guid and guidToArenaIndex[guid]
+        if index then
+            parkAnchor(index)
+        end
+        scheduleRefresh(0.05)
+        return
     end
 
     if event == "NAME_PLATE_UNIT_REMOVED"
